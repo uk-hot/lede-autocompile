@@ -104,6 +104,18 @@ nf_mk=include/netfilter.mk
 grep -q 'NFT_CONNLIMIT' "$nf_mk" || \
 	sed -i '/nf_add,NFT_FIB,CONFIG_NFT_FIB,/i $(eval $(if $(NF_KMOD),$(call nf_add,NFT_CONNLIMIT,CONFIG_NFT_CONNLIMIT, $(P_XT)nft_connlimit),))' "$nf_mk"
 
+# nft_connlimit 依赖 nf_conncount.ko。lede 把 nf_conncount 塞进了 IPT_CONNTRACK_EXTRA，
+# 没定义 NF_CONNCOUNT，于是 kmod-nf-conncount 是空包，kmod-nft-connlimit 打包时报
+# "missing dependencies ... nf_conncount.ko"（2026-11-27 实测）。照上游 OpenWrt：
+# nf_conncount 单独归 NF_CONNCOUNT，kmod-ipt-conntrack-extra 改为依赖 kmod-nf-conncount
+if ! grep -q 'nf_add,NF_CONNCOUNT,' "$nf_mk"; then
+	sed -i '/nf_add,IPT_CONNTRACK_EXTRA,CONFIG_NETFILTER_CONNCOUNT,/d' "$nf_mk"
+	sed -i '/nf_add,NFT_CONNLIMIT,CONFIG_NFT_CONNLIMIT,/i $(eval $(if $(NF_KMOD),$(call nf_add,NF_CONNCOUNT,CONFIG_NETFILTER_CONNCOUNT, $(P_XT)nf_conncount),))' "$nf_mk"
+fi
+nf_kmod_mk=package/kernel/linux/modules/netfilter.mk
+grep -A2 '^define KernelPackage/ipt-conntrack-extra$' "$nf_kmod_mk" | grep -q 'kmod-nf-conncount' || \
+	sed -i '/^define KernelPackage\/ipt-conntrack-extra$/,/^endef/ s/^\(  TITLE:=Extra connection tracking modules\)$/\1\n  DEPENDS:=+kmod-nf-conncount/' "$nf_kmod_mk"
+
 # 修改默认IP
 sed -i 's/192.168.1.1/192.168.123.1/g' package/base-files/files/bin/config_generate
 
