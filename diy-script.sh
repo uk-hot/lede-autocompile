@@ -1,8 +1,22 @@
 #!/bin/bash
 
+# 关键步骤失败时终止编译，避免发布残缺固件；tailscale 等版本升级失败仍可沿用 feed 版本，不走这里
+die() { echo "::error::diy-script: $*"; exit 1; }
+
+# clone_retry <仓库> <目录>: 最多尝试 3 次
+clone_retry() {
+	local i
+	for i in 1 2 3; do
+		git clone --depth=1 "$1" "$2" && return 0
+		rm -rf "$2"
+		[ "$i" -lt 3 ] && sleep 10
+	done
+	die "克隆 $1 失败"
+}
+
 # 科学上网插件
-git clone --depth=1 https://github.com/Openwrt-Passwall/openwrt-passwall-packages package/openwrt-passwall
-git clone --depth=1 https://github.com/Openwrt-Passwall/openwrt-passwall package/luci-app-passwall
+clone_retry https://github.com/Openwrt-Passwall/openwrt-passwall-packages package/openwrt-passwall
+clone_retry https://github.com/Openwrt-Passwall/openwrt-passwall package/luci-app-passwall
 
 # 移除 lede luci feed 自带的过期 luci-app-passwall (26.4.6)
 # 它没有 Iptables/Nftables_Transparent_Proxy 子菜单，且会和上游 26.5.3 抢 Kconfig
@@ -115,6 +129,12 @@ fi
 nf_kmod_mk=package/kernel/linux/modules/netfilter.mk
 grep -A2 '^define KernelPackage/ipt-conntrack-extra$' "$nf_kmod_mk" | grep -q 'kmod-nf-conncount' || \
 	sed -i '/^define KernelPackage\/ipt-conntrack-extra$/,/^endef/ s/^\(  TITLE:=Extra connection tracking modules\)$/\1\n  DEPENDS:=+kmod-nf-conncount/' "$nf_kmod_mk"
+
+# lede 改动上下文后 sed 会静默不匹配，这里确认三处都已生效
+grep -q 'nf_add,NFT_CONNLIMIT,' "$nf_mk" || die "NFT_CONNLIMIT 未写入 $nf_mk"
+grep -q 'nf_add,NF_CONNCOUNT,' "$nf_mk" || die "NF_CONNCOUNT 未写入 $nf_mk"
+sed -n '/^define KernelPackage\/ipt-conntrack-extra$/,/^endef/p' "$nf_kmod_mk" | grep -q 'kmod-nf-conncount' ||
+	die "kmod-ipt-conntrack-extra 未依赖 kmod-nf-conncount"
 
 # 修改默认IP
 sed -i 's/192.168.1.1/192.168.123.1/g' package/base-files/files/bin/config_generate

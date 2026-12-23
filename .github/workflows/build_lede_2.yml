@@ -19,6 +19,8 @@ env:
   FIRMWARE_RELEASE: true
   FIRMWARE_TAG: X86_64
   TZ: Asia/Shanghai
+  # 仓库缓存总额 10GB，还要放 dl 和工具链
+  CCACHE_MAXSIZE: 3G
 
 jobs:
   Build:
@@ -118,7 +120,8 @@ jobs:
         ccache: true
         toolchain: true
         skip: true
-        mixkey: ${{ env.SOURCE_REPO }}-${{ env.REPO_BRANCH }}-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}
+        # ccache 后缀: 启用 CONFIG_CCACHE 前的旧工具链缓存里没有 ccache 程序，不能复用
+        mixkey: ${{ env.SOURCE_REPO }}-${{ env.REPO_BRANCH }}-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}-ccache
         prefix: ${{ env.OPENWRT_PATH }}
 
     - name: Update and Install Feeds
@@ -139,6 +142,15 @@ jobs:
         # 重新安装 feeds 以确保新增包被识别
         ./scripts/feeds install -a
 
+    - name: Verify Configuration
+      run: |
+        cd $OPENWRT_PATH
+        make defconfig
+        bash $GITHUB_WORKSPACE/check-config.sh .config \
+          $GITHUB_WORKSPACE/$CONFIG_FILE \
+          $GITHUB_WORKSPACE/configs/drivers.config \
+          $GITHUB_WORKSPACE/${{ matrix.target.config_file }}
+
     - name: Cache DL Package
       uses: actions/cache@v5
       continue-on-error: true
@@ -150,8 +162,9 @@ jobs:
 
     - name: Download DL Package
       run: |
+        # 默认 shell 不带 pipefail，否则下面 make | tee 失败也会被当成成功
+        set -o pipefail
         cd $OPENWRT_PATH
-        make defconfig
         # 首轮：16线程并发下载
         make download -j16 || true
         # 清理不完整文件(<1KB)，仅限 dl 顶层，避免误删 go-mod-cache 中的小源文件
