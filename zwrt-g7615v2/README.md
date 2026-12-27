@@ -35,7 +35,7 @@ zwrt-g7615v2/                          # 工作流在 .github/workflows/build-zw
 
 ## 使用方式
 
-1. 打开本仓库 **Actions** → `Build ZWRT G7615V2 Firmware` → **Run workflow**。
+1. 打开本仓库 **Actions** → `ZWRT · 中兴 G7615V2` → **Run workflow**。
 2. 编译完成后到 **Releases** 页下载 `*-squashfs-sysupgrade.bin`（直接从当前已装的 ZWRT 网页端 `系统 → 备份与升级` 上传刷入即可）以及 `*-initramfs.itb`（留作 TTL 救砖备份）。
 
 ## 日常增删插件

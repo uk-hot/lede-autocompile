@@ -1,4 +1,4 @@
-name: X86_64 OpenWrt
+name: LEDE · 京东云 RE-SP-01B
 
 on:
   repository_dispatch:
@@ -6,21 +6,20 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 env:
   REPO_URL: https://github.com/coolsnowwolf/lede
   REPO_BRANCH: master
-  CONFIG_FILE: configs/x86_64.config
-  DIY_SCRIPT: diy-script.sh
-  CLASH_KERNEL: amd64
+  CONFIG_FILE: lede-re-sp-01b/target.config
+  DIY_SCRIPT: lede-common/diy-script.sh
   CACHE_TOOLCHAIN: true
-  UPLOAD_BIN_DIR: false
+  UPLOAD_BIN_DIR: true
   FIRMWARE_RELEASE: true
-  FIRMWARE_TAG: X86_64
+  FIRMWARE_TAG: JDCloud-RE-SP-01B
   TZ: Asia/Shanghai
-  # 仓库缓存总额 10GB，还要放 dl 和工具链
-  CCACHE_MAXSIZE: 3G
+  # 强制所有 JavaScript-based actions 使用 Node 24 运行
+  # GitHub 计划于 2026-06-02 默认切换，此变量提前启用
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   Build:
@@ -28,15 +27,14 @@ jobs:
     strategy:
       matrix:
         target:
-          - name: X64-diy
-            config_file: configs/pkg.config
+          - name: JDCloud-RE-SP-01B
+            config_file: lede-re-sp-01b/pkg.config
 
     steps:
     - name: Check Server Performance
       run: |
-        echo "警告⚠"
-        echo "分配的服务器性能有限，若选择的插件过多，务必注意CPU性能！"
-        echo -e "已知CPU型号(降序): 7763，8370C，8272CL，8171M，E5-2673\n"
+        echo "========== 编译目标: 京东云一代 RE-SP-01B =========="
+        echo "SoC: MT7621AT | RAM: 512MB | Flash: 32MB"
         echo "--------------------------CPU信息--------------------------"
         echo "CPU物理数量: $(cat /proc/cpuinfo | grep "physical id" | sort | uniq | wc -l)"
         echo "CPU核心数量: $(nproc)"
@@ -84,7 +82,7 @@ jobs:
         df -hT
 
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v4
 
     - name: Clone Source Code
       run: |
@@ -117,11 +115,10 @@ jobs:
       if: env.CACHE_TOOLCHAIN == 'true'
       uses: HiGarfield/cachewrtbuild@main
       with:
-        ccache: true
+        ccache: false
         toolchain: true
         skip: true
-        # ccache 后缀: 启用 CONFIG_CCACHE 前的旧工具链缓存里没有 ccache 程序，不能复用
-        mixkey: ${{ env.SOURCE_REPO }}-${{ env.REPO_BRANCH }}-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}-ccache
+        mixkey: ${{ env.SOURCE_REPO }}-${{ env.REPO_BRANCH }}-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}
         prefix: ${{ env.OPENWRT_PATH }}
 
     - name: Update and Install Feeds
@@ -134,77 +131,29 @@ jobs:
       run: |
         [ -e files ] && mv files $OPENWRT_PATH/files
         [ -e $CONFIG_FILE ] && cp $CONFIG_FILE $OPENWRT_PATH/.config
-        cat $GITHUB_WORKSPACE/configs/drivers.config >> $OPENWRT_PATH/.config
         cat $GITHUB_WORKSPACE/${{ matrix.target.config_file }} >> $OPENWRT_PATH/.config
         chmod +x $DIY_SCRIPT
         cd $OPENWRT_PATH
         $GITHUB_WORKSPACE/$DIY_SCRIPT
-        # 重新安装 feeds 以确保新增包被识别
-        ./scripts/feeds install -a
-
-    - name: Verify Configuration
-      run: |
-        cd $OPENWRT_PATH
-        make defconfig
-        bash $GITHUB_WORKSPACE/check-config.sh .config \
-          $GITHUB_WORKSPACE/$CONFIG_FILE \
-          $GITHUB_WORKSPACE/configs/drivers.config \
-          $GITHUB_WORKSPACE/${{ matrix.target.config_file }}
-
-    - name: Cache DL Package
-      uses: actions/cache@v5
-      continue-on-error: true
-      with:
-        path: ${{ env.OPENWRT_PATH }}/dl
-        key: dl-x86_64-${{ hashFiles('configs/x86_64.config', 'configs/pkg.config', 'configs/drivers.config') }}
-        restore-keys: |
-          dl-x86_64-
 
     - name: Download DL Package
       run: |
-        # 默认 shell 不带 pipefail，否则下面 make | tee 失败也会被当成成功
-        set -o pipefail
         cd $OPENWRT_PATH
-        # 首轮：16线程并发下载
-        make download -j16 || true
-        # 清理不完整文件(<1KB)，仅限 dl 顶层，避免误删 go-mod-cache 中的小源文件
-        find dl -maxdepth 1 -type f -size -1024c -delete 2>/dev/null || true
-        # 重试轮：单线程逐个下载失败的包，最多重试3次
-        for i in 1 2 3; do
-          echo "=== Download retry round $i ==="
-          if make download -j1 V=s 2>&1 | tee /tmp/dl_retry.log; then
-            echo "All downloads succeeded."
-            break
-          fi
-          find dl -maxdepth 1 -type f -size -1024c -delete 2>/dev/null || true
-          [ "$i" -eq 3 ] && { echo "Download failed after 3 retries"; exit 1; }
-          sleep 10
-        done
+        make defconfig
+        make download -j16
+        find dl -maxdepth 1 -type f -size -1024c -exec ls -l {} \;
+        find dl -maxdepth 1 -type f -size -1024c -exec rm -f {} \;
 
     - name: Compile Firmware
       id: compile
       run: |
         cd $OPENWRT_PATH
         echo -e "$(nproc) thread compile"
-        make -j$(nproc) || make -j1 V=s
+        make -j$(nproc) || make -j1 || make -j1 V=s
         echo "status=success" >> $GITHUB_OUTPUT
         echo "DATE=$(date +"%Y-%m-%d %H:%M:%S")" >> $GITHUB_ENV
         echo "FILE_DATE=$(date +"%Y.%m.%d")" >> $GITHUB_ENV
         echo "TAG_DATE=$(date +"%Y%m%d-%H%M")" >> $GITHUB_ENV
-
-    - name: Cleanup Before Cache Save
-      if: always()
-      run: |
-        # 在 post-job 缓存保存前清理失效 symlink/不完整文件
-        # 避免 actions/cache 与 cachewrtbuild 调用 tar 时报 exit code 2
-        if [ -d "$OPENWRT_PATH/dl" ]; then
-          find "$OPENWRT_PATH/dl" -xtype l -delete 2>/dev/null || true
-          find "$OPENWRT_PATH/dl" -maxdepth 1 -type f -size -1024c -delete 2>/dev/null || true
-        fi
-        # cachewrtbuild 在 post-job 阶段对 staging_dir 打 tar，失效软链会触发 exit 2
-        for d in "$OPENWRT_PATH/staging_dir" "$OPENWRT_PATH/.ccache"; do
-          [ -d "$d" ] && find "$d" -xtype l -delete 2>/dev/null || true
-        done
 
     - name: Check Space Usage
       if: (!cancelled())
@@ -212,7 +161,7 @@ jobs:
 
     - name: Upload Bin Directory
       if: steps.compile.outputs.status == 'success' && env.UPLOAD_BIN_DIR == 'true'
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v4
       with:
         name: ${{ env.SOURCE_REPO }}-bin-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}-${{ env.FILE_DATE }}
         path: ${{ env.OPENWRT_PATH }}/bin
@@ -224,16 +173,14 @@ jobs:
       run: |
         cd $OPENWRT_PATH/bin/targets/*/*
         cat sha256sums
+        cp $OPENWRT_PATH/.config build.config
         echo "KERNEL=$(cat *.manifest 2>/dev/null | grep ^kernel | cut -d- -f2 | tr -d ' ' || echo 'unknown')" >> $GITHUB_ENV
-        # 只发布 home-lede/gongsi-lede 刷机用的 combined-efi 镜像 (BIOS/EFI 均可引导)，其余产物不上传
-        FIRMWARE_FILE=$(ls *-squashfs-combined-efi.img.gz)
-        echo "FIRMWARE_SHA256=$(sha256sum "$FIRMWARE_FILE" | cut -d ' ' -f1)" >> $GITHUB_ENV
-        find . -mindepth 1 -maxdepth 1 ! -name "$FIRMWARE_FILE" -exec rm -rf {} +
+        rm -rf packages feeds.buildinfo version.buildinfo *.manifest
         echo "FIRMWARE_PATH=$PWD" >> $GITHUB_ENV
 
     - name: Upload Firmware To Artifact
       if: steps.compile.outputs.status == 'success' && env.FIRMWARE_RELEASE != 'true'
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v4
       with:
         name: ${{ env.SOURCE_REPO }}-firmware-${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}-${{ env.FILE_DATE }}
         path: ${{ env.FIRMWARE_PATH }}
@@ -250,21 +197,26 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
         artifacts: ${{ env.FIRMWARE_PATH }}/*
         body: |
-          **This is OpenWrt Firmware for ${{ matrix.target.name }}**
+          **京东云无线宝一代 (RE-SP-01B) OpenWrt 固件**
           ### 📒 固件信息
           - 💻 平台架构: ${{ env.DEVICE_TARGET }}-${{ env.DEVICE_SUBTARGET }}
+          - 🔧 处理器: MT7621AT (双核 880MHz)
+          - 💾 内存/闪存: 512MB RAM / 32MB Flash
           - ⚽ 固件源码: ${{ env.REPO_URL }}
           - 💝 源码分支: ${{ env.REPO_BRANCH }}
           - 🚀 内核版本: ${{ env.KERNEL }}
           - 🌐 默认地址: 192.168.123.1
           - 🔑 默认密码: password
-          - 🔒 SHA256: `${{ env.FIRMWARE_SHA256 }}`
           ### 🧊 固件版本
           - 固件编译前最后一次➦[主源码](${{ env.REPO_URL }})更新记录
           - ${{ env.COMMIT_AUTHOR }}
           - ${{ env.COMMIT_DATE }}
           - ${{ env.COMMIT_MESSAGE }}
           - ${{ env.COMMIT_HASH }}
+          ### ⚠️ 刷机说明
+          - 需要先刷入 Breed 引导程序
+          - 固件文件选择 `*-sysupgrade.bin`
+          - eMMC 存储需刷机后手动挂载
 
     - name: Delete Workflow Runs
       uses: Mattraks/delete-workflow-runs@v2

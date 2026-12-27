@@ -4,13 +4,22 @@
 
 ## 支持设备
 
-| 设备 | 配置文件 | 工作流 | 说明 |
-|------|----------|--------|------|
-| x86_64 | `configs/x86_64.config` | `build_lede_2.yml` | 软路由/虚拟机 |
-| 京东云 RE-SP-01B | `configs/jdcloud-re-sp-01b.config` | `build-jdcloud.yml` | MT7621 / 32MB Flash / 512MB RAM |
-| 中兴 G7615V2（电信版） | [`zwrt-g7615v2/`](zwrt-g7615v2/README.md) | `build-zwrt-g7615v2.yml` | ZX279133 光猫 / 基于 ZWRT，配置独立 |
+每个固件一个目录，配置互不影响。目录前缀表示源码：`lede-` 为 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)，`zwrt-` 为 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)。
 
-## 默认配置（x86_64 / 京东云）
+| 设备 | 目录 | 工作流（`.github/workflows/`） | 说明 |
+|------|------|--------|------|
+| x86_64 | [`lede-x86_64/`](lede-x86_64) | `build-lede-x86_64.yml` | 软路由/虚拟机 |
+| 京东云 RE-SP-01B | [`lede-re-sp-01b/`](lede-re-sp-01b) | `build-lede-re-sp-01b.yml` | MT7621 / 32MB Flash / 512MB RAM |
+| 中兴 G7615V2（电信版） | [`zwrt-g7615v2/`](zwrt-g7615v2/README.md) | `build-zwrt-g7615v2.yml` | ZX279133 光猫，脚本与说明都在目录内 |
+
+```text
+├── lede-x86_64/       # target.config 机型 · drivers.config 网卡驱动 · pkg.config 插件
+├── lede-re-sp-01b/    # target.config 机型 · pkg.config 插件
+├── lede-common/       # 两个 LEDE 固件共用的 diy-script.sh；check-config.sh 目前仅 x86 使用
+└── zwrt-g7615v2/      # 完全独立，不使用 lede-common
+```
+
+## LEDE 固件默认配置（x86_64 / 京东云）
 
 - **源码**: [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
 - **默认 IP**: `192.168.123.1`
@@ -46,9 +55,8 @@
 
 ## 自定义编译
 
-修改 `configs/` 目录下对应的配置文件：
-- `x86_64.config` / `pkg.config` - x86 设备
-- `jdcloud-re-sp-01b.config` / `jdcloud-pkg.config` - 京东云设备
+- 增删插件：改对应目录里的 `pkg.config`（中兴为 `zwrt-g7615v2/configs/pkg.config`）。
+- 修改 `lede-common/` 会同时影响 x86_64 和京东云。
 
 ## 致谢
 

@@ -1,4 +1,4 @@
-name: Build ZWRT G7615V2 Firmware
+name: ZWRT · 中兴 G7615V2
 
 # ZTE ZXHN G7615V2（电信版）自定义 ZWRT 固件自动编译工作流
 # 架构：zlr1/zwrt-g7615v2 轻量编译仓 + notCoder001 Maofan 外观与面板灯修复 + lede-autocompile 校验/缓存/清理逻辑
