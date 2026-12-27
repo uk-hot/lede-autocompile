@@ -1,0 +1,51 @@
+--- a/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279133-zte-g7615v2.dts
++++ b/target/linux/zte/files/arch/arm64/boot/dts/zte/zx279133-zte-g7615v2.dts
+@@ -79,6 +79,13 @@
+ 			linux,code = <KEY_RESTART>;
+ 			debounce-interval = <60>;
+ 		};
++
++		button-wps {
++			label = "wps";
++			gpios = <&gpio0 0 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_WPS_BUTTON>;
++			debounce-interval = <60>;
++		};
+ 	};
+ 
+ 	aliases {
+@@ -94,13 +101,13 @@
+ 		led_power: led-power {
+ 			color = <LED_COLOR_ID_GREEN>;
+ 			function = LED_FUNCTION_POWER;
+-			gpios = <&gpio1 13 GPIO_ACTIVE_LOW>;
++			gpios = <&gpio1 6 GPIO_ACTIVE_LOW>;
+ 			default-state = "on";
+ 		};
+ 
+-		led-pon {
++		led-internet {
+ 			color = <LED_COLOR_ID_GREEN>;
+-			function = "pon";
++			function = "internet";
+ 			gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+ 			default-state = "off";
+ 		};
+@@ -115,15 +122,14 @@
+ 		led-wlan {
+ 			color = <LED_COLOR_ID_GREEN>;
+ 			function = LED_FUNCTION_WLAN;
+-			gpios = <&gpio1 6 GPIO_ACTIVE_LOW>;
+-			linux,default-trigger = "phy0tpt";
++			gpios = <&gpio1 13 GPIO_ACTIVE_LOW>;
+ 			default-state = "off";
+ 		};
+ 
+ 		led-wps {
+ 			color = <LED_COLOR_ID_GREEN>;
+ 			function = LED_FUNCTION_WPS;
+-			gpios = <&gpio0 5 GPIO_ACTIVE_LOW>;
++			gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+ 			default-state = "off";
+ 		};
+ 

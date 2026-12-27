@@ -1,0 +1,9 @@
+#!/bin/sh
+uci -q delete luci.themes.Bootstrap
+uci -q delete luci.themes.BootstrapDark
+uci -q delete luci.themes.BootstrapLight
+uci -q set luci.themes.Maofan=/luci-static/maofan
+uci commit luci
+touch /lib/apk/db/installed 2>/dev/null || true
+# Installation registers the theme. Activation is explicit, preserving the current choice.
+exit 0

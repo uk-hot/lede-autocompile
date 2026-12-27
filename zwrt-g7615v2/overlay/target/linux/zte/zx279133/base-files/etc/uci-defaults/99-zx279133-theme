@@ -1,0 +1,17 @@
+#!/bin/sh
+# Fresh installs use Maofan. Migrate the previous board-default Bootstrap/Design once,
+# while preserving another theme selected by the user across upgrades.
+marker="$(uci -q get luci.main.zx279133_theme)"
+[ "$marker" = maofan-v1 ] && exit 0
+uci -q get luci.themes.Maofan >/dev/null || exit 0
+current="$(uci -q get luci.main.mediaurlbase)"
+if [ -z "$marker" ] || [ "$marker" = 1 ] || [ "$marker" = design-v1 ]; then
+	case "$current" in
+		""|/luci-static/bootstrap|/luci-static/design)
+			uci -q set luci.main.mediaurlbase=/luci-static/maofan
+			;;
+	esac
+fi
+uci -q set luci.main.zx279133_theme=maofan-v1
+uci -q commit luci
+exit 0

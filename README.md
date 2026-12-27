@@ -8,8 +8,9 @@
 |------|----------|--------|------|
 | x86_64 | `configs/x86_64.config` | `build_lede_2.yml` | 软路由/虚拟机 |
 | 京东云 RE-SP-01B | `configs/jdcloud-re-sp-01b.config` | `build-jdcloud.yml` | MT7621 / 32MB Flash / 512MB RAM |
+| 中兴 G7615V2（电信版） | [`zwrt-g7615v2/`](zwrt-g7615v2/README.md) | `build-zwrt-g7615v2.yml` | ZX279133 光猫 / 基于 ZWRT，配置独立 |
 
-## 默认配置
+## 默认配置（x86_64 / 京东云）
 
 - **源码**: [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
 - **默认 IP**: `192.168.123.1`
@@ -53,6 +54,7 @@
 
 - [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
 - [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt)
+- [fxfall/ZWRT](https://github.com/fxfall/ZWRT)
 - [Openwrt-Passwall](https://github.com/Openwrt-Passwall)
 
 ## License
