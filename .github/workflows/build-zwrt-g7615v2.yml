@@ -48,7 +48,7 @@ jobs:
 
     steps:
       - name: Checkout config repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Free disk space
         env:
@@ -100,7 +100,7 @@ jobs:
       # 在 git clone 之后恢复缓存，避免非空 zwrt/ 目录阻塞 clone
       - name: Restore ccache & dl cache
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
             zwrt/.ccache
@@ -187,7 +187,7 @@ jobs:
         id: cache_save
         if: always() && steps.cache.outputs.cache-primary-key != ''
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: |
             zwrt/.ccache
@@ -245,7 +245,7 @@ jobs:
 
       - name: Publish GitHub Release
         if: steps.compile.outputs.status == 'success'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.zwrt.outputs.tag }}
           name: "ZWRT G7615V2 (${{ steps.zwrt.outputs.tag }})"
