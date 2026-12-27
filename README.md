@@ -4,19 +4,19 @@
 
 ## 支持设备
 
-每个固件一个目录，配置互不影响。目录前缀表示源码：`lede-` 为 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)，`zwrt-` 为 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)。
+每个固件一个目录，配置互不影响，源码均为 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)。
+
+中兴 G7615V2（电信版）的 ZWRT 固件已移到独立仓库 [uk-hot/zwrt-g7615v2](https://github.com/uk-hot/zwrt-g7615v2)。
 
 | 设备 | 目录 | 工作流（`.github/workflows/`） | 说明 |
 |------|------|--------|------|
 | x86_64 | [`lede-x86_64/`](lede-x86_64) | `build-lede-x86_64.yml` | 软路由/虚拟机 |
 | 京东云 RE-SP-01B | [`lede-re-sp-01b/`](lede-re-sp-01b) | `build-lede-re-sp-01b.yml` | MT7621 / 32MB Flash / 512MB RAM |
-| 中兴 G7615V2（电信版） | [`zwrt-g7615v2/`](zwrt-g7615v2/README.md) | `build-zwrt-g7615v2.yml` | ZX279133 光猫，脚本与说明都在目录内 |
 
 ```text
 ├── lede-x86_64/       # target.config 机型 · drivers.config 网卡驱动 · pkg.config 插件
 ├── lede-re-sp-01b/    # target.config 机型 · pkg.config 插件
-├── lede-common/       # 两个 LEDE 固件共用的 diy-script.sh；check-config.sh 目前仅 x86 使用
-└── zwrt-g7615v2/      # 完全独立，不使用 lede-common
+└── lede-common/       # 两个 LEDE 固件共用的 diy-script.sh；check-config.sh 目前仅 x86 使用
 ```
 
 ## LEDE 固件默认配置（x86_64 / 京东云）
@@ -55,14 +55,13 @@
 
 ## 自定义编译
 
-- 增删插件：改对应目录里的 `pkg.config`（中兴为 `zwrt-g7615v2/configs/pkg.config`）。
+- 增删插件：改对应目录里的 `pkg.config`。
 - 修改 `lede-common/` 会同时影响 x86_64 和京东云。
 
 ## 致谢
 
 - [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
 - [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt)
-- [fxfall/ZWRT](https://github.com/fxfall/ZWRT)
 - [Openwrt-Passwall](https://github.com/Openwrt-Passwall)
 
 ## License
